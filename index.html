@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scarf Knit Designer</title>
+<meta name="claude:search" content="A simple scarf pattern designer. Pick a preset, paint a two-colour stitch grid by hand, or import a picture that becomes a two-colour pattern, then download a one-pixel-per-stitch bitmap for a knitting machine. Light, friendly UI; similar to a knitting chart maker.">
+<style>
+header .hbtns{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header a.back{font-weight:600;color:var(--acc);text-decoration:none;padding:8px 12px;border:1px solid var(--line);border-radius:2px;background:#fff}header a.back:hover{background:var(--acc2)}
+button{min-height:36px}
+details.sec>summary{cursor:pointer;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;font-size:14px;margin-bottom:8px}
+#chip{display:inline-block;padding:6px 12px;font-weight:700;border-radius:2px;margin-bottom:8px}
+#chip.ok{background:#dcfce7;color:#14532d}#chip.bad{background:#fee2e2;color:#7f1d1d}
+#miniwrap{margin-top:8px}#mini{display:block;border:1px solid var(--line);cursor:pointer;background:#fff;image-rendering:pixelated;max-width:100%}
+.ov{position:fixed;inset:0;background:rgba(246,247,255,.9);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}.ov[hidden]{display:none}
+.ov .card{background:#fff;border:2px solid var(--acc);border-radius:2px;padding:24px;max-width:560px;width:100%;box-shadow:0 6px 24px rgba(10,15,64,.15)}
+.ov h2{text-transform:none;letter-spacing:0;font-size:24px;color:var(--ink);margin:0 0 10px}.ov ol{padding-left:22px;margin:8px 0 16px}.ov li{margin:6px 0;font-size:16px}
+.ov .row{gap:10px}.ov .big{font-size:17px;padding:10px 18px;min-height:44px}
+@media (pointer:coarse){button{min-height:44px;padding:8px 14px}select,input[type=number]{min-height:40px;font-size:16px}input[type=range]{height:34px}}
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap');
+:root{--ink:#0a0f40;--mut:#474d7c;--bg:#f6f7ff;--card:#fff;--line:#dfe2f7;--acc:#1f35ff;--acc2:#e6e9ff}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 'DM Sans',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px} header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+main{display:flex;gap:16px;padding:16px;flex-wrap:wrap;align-items:flex-start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:12px;width:290px;max-width:100%}
+.panel h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.sec{margin-bottom:16px}
+label{display:block;font-size:13px;margin:6px 0 2px}
+input[type=number]{width:80px;padding:4px;border:1px solid var(--line);border-radius:2px}
+input[type=range]{width:100%}
+button{font:inherit;padding:6px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:2px;cursor:pointer}
+button:hover{background:var(--acc2)} button.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button.primary:hover{background:#4d64ff}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.presets button{padding:4px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.presets canvas{width:64px;height:40px;image-rendering:pixelated;border:1px solid var(--line)}
+#stage{flex:1;min-width:300px}
+header{display:flex;align-items:center;gap:16px}header .logo{height:36px;width:auto}
+nav{padding:10px 16px 0;display:flex;gap:6px}nav button{font-weight:600}
+[hidden]{display:none!important}
+#scroller{max-height:75vh;overflow:auto;border:1px solid var(--line);background:#eee;border-radius:2px;padding:10px;display:inline-block;max-width:100%}
+canvas#grid{display:block;image-rendering:pixelated;cursor:crosshair;touch-action:none;background:#fff}
+.hint{font-size:12px;color:var(--mut)}
+#msg{font-size:13px;color:var(--acc);min-height:18px;margin-top:6px}
+.sw{display:inline-block;width:14px;height:14px;border:1px solid #888;vertical-align:-2px;margin-right:4px}
+</style></head><body>
+<header><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="4 4 872 312" role="img" aria-label="TMR"><rect x="4" y="4" width="56" height="56" fill="#1f35ff"/><rect x="68" y="4" width="56" height="56" fill="#1f35ff"/><rect x="132" y="4" width="56" height="56" fill="#1f35ff"/><rect x="68" y="68" width="56" height="56" fill="#1f35ff"/><rect x="68" y="132" width="56" height="56" fill="#1f35ff"/><rect x="68" y="196" width="56" height="56" fill="#1f35ff"/><rect x="68" y="260" width="56" height="56" fill="#1f35ff"/><rect x="212" y="4" width="56" height="56" fill="#1f35ff"/><rect x="468" y="4" width="56" height="56" fill="#1f35ff"/><rect x="212" y="68" width="56" height="56" fill="#1f35ff"/><rect x="276" y="68" width="56" height="56" fill="#1f35ff"/><rect x="404" y="68" width="56" height="56" fill="#1f35ff"/><rect x="468" y="68" width="56" height="56" fill="#1f35ff"/><rect x="212" y="132" width="56" height="56" fill="#1f35ff"/><rect x="340" y="132" width="56" height="56" fill="#1f35ff"/><rect x="468" y="132" width="56" height="56" fill="#1f35ff"/><rect x="212" y="196" width="56" height="56" fill="#1f35ff"/><rect x="468" y="196" width="56" height="56" fill="#1f35ff"/><rect x="212" y="260" width="56" height="56" fill="#1f35ff"/><rect x="468" y="260" width="56" height="56" fill="#1f35ff"/><rect x="548" y="4" width="56" height="56" fill="#1f35ff"/><rect x="612" y="4" width="56" height="56" fill="#1f35ff"/><rect x="676" y="4" width="56" height="56" fill="#1f35ff"/><rect x="548" y="68" width="56" height="56" fill="#1f35ff"/><rect x="740" y="68" width="56" height="56" fill="#1f35ff"/><rect x="548" y="132" width="56" height="56" fill="#1f35ff"/><rect x="612" y="132" width="56" height="56" fill="#1f35ff"/><rect x="676" y="132" width="56" height="56" fill="#1f35ff"/><rect x="548" y="196" width="56" height="56" fill="#1f35ff"/><rect x="740" y="196" width="56" height="56" fill="#1f35ff"/><rect x="548" y="260" width="56" height="56" fill="#1f35ff"/><rect x="740" y="260" width="56" height="56" fill="#1f35ff"/><rect x="820" y="260" width="56" height="56" fill="#ff2e93"/></svg>
+
+<div><h1>Scarf Knit Designer</h1><p>Pick a pattern, draw your own, or turn a picture into a scarf. Each square is one stitch.</p></div><div class="hbtns"><button id="helpb" title="How does this work?">?</button><button id="startover">Start over</button><button class="primary" id="savemain">Save my scarf</button></div></header>
+<nav id="tabs"><button id="tabD" class="on">Design</button><button id="tabP">Preview &amp; save</button></nav>
+<main id="viewD">
+<div class="panel" id="left">
+ <div class="sec"><h2>1 · Start from a pattern</h2><div class="presets" id="presets"></div></div>
+ <div class="sec"><h2>or turn a picture into a scarf</h2>
+  <input type="file" id="file" accept="image/*">
+  <label>Darkness cut-off: <span id="thv">50</span>%</label><input type="range" id="th" min="5" max="95" value="50">
+  <div class="row"><button id="fitCover">Fill (crop)</button><button id="fitContain">Fit whole picture</button><button id="inv">Swap colours</button></div>
+  <div class="hint">Tip: high-contrast images (logos, silhouettes) work best.</div></div>
+
+ <div class="sec"><h2>2 · Make your own repeating tile</h2>
+  <div class="row"><div><label>Tile width</label><input type="number" id="tw" value="8" min="1" max="40"></div>
+  <div><label>Tile height</label><input type="number" id="th2" value="8" min="1" max="40"></div></div>
+  <canvas id="tile" style="margin-top:6px;border:1px solid var(--line);cursor:crosshair;touch-action:none;max-width:100%"></canvas>
+  <div class="hint">Paint with the colour chosen above (right-click = blue). Choose “Tile pattern” above to paint with this tile.</div>
+  <label>Repeat style</label><select id="tstyle"><option value="plain">Straight grid</option><option value="brick">Brick (shift every other row)</option><option value="drop">Half-drop (shift every other column)</option></select>
+  <div class="row" style="margin-top:6px"><button class="primary" id="tapply">Repeat across scarf</button><button id="tclear">Clear tile</button></div></div>
+ <div class="sec"><h2>3 · Scarf size</h2>
+  <div class="row"><div><label>Width (stitches)</label><input type="number" id="W" value="100" disabled></div>
+  <div><label>Length (rows)</label><input type="number" id="H" value="240" min="8" max="2000"></div></div>
+</div>
+ <details class="sec"><summary>Advanced settings</summary>
+  <label>Gauge (stitches per inch)</label><input type="number" id="G" value="10" min="1" max="40" step="0.5">
+  <label>Stitch shape: height / width</label><input type="number" id="R" value="0.75" min="0.3" max="1.5" step="0.05"><div class="hint">Knit stitches are wider than tall (~0.75). Drives the preview and picture import; the BMP stays 1 pixel = 1 stitch.</div>
+  <div class="hint">Changing size keeps what you drew (cropped or padded).
+ </details>
+</div>
+<div id="stage">
+ <div class="row" style="margin-bottom:8px">
+  <span id="sws"></span><button id="tPaint" class="on">Draw</button><button id="tFill">Fill</button>
+  <span style="width:8px"></span>
+  <label style="display:inline;margin:0 4px 0 8px">Brush</label><select id="brush"><option value="1">1×1</option><option value="2">2×2</option><option value="3">3×3</option><option value="5">5×5</option><option value="9">9×9</option></select> <button id="mir">Mirror drawing: off</button>
+  <button id="undo">↶ Undo</button><button id="clear">Clear</button><button id="flip">Swap blue/pink</button>
+  <label style="display:inline;margin:0 4px 0 8px">Zoom</label><input type="range" id="zoom" min="1" max="20" value="8" style="width:130px"><button id="fit" title="Zoom so the whole width fits">Fit width</button>
+ </div>
+ <div id="scroller"><canvas id="grid"></canvas></div>
+ <div id="miniwrap"><canvas id="mini"></canvas><div class="hint">Overview of the whole scarf. The red box is what you see; click to jump.</div></div>
+ <div id="msg"></div>
+</div>
+</main>
+<main id="viewP" hidden>
+<div class="panel" style="width:480px">
+ <div class="sec"><h2>Preview &amp; save</h2>
+  <canvas id="prev" style="width:100%;image-rendering:pixelated;border:1px solid var(--line);max-height:70vh;object-fit:contain;background:#fff"></canvas>
+  <div class="hint" id="stats" style="margin:6px 0"></div><div id="size" style="font-weight:600;margin-bottom:6px"></div>
+  <div class="hint"><span class="sw" style="background:#6272e0"></span>blue &nbsp;<span class="sw" style="background:#f07aae"></span>pink &nbsp;<span class="sw" style="background:#0a0f40"></span>no knitting / short rows</div>
+  <div class="row" style="margin-top:10px"><button class="primary" id="dlBmp">Download BMP</button><button id="dlPng">Download PNG</button></div>
+  <div class="hint" style="margin-top:6px">BMP: 1 pixel = 1 stitch. Plain RGB colours: black (no knit), blue, pink. Top of picture = end of the scarf.</div></div>
+</div>
+</main>
+
+<div class="ov" id="ovIntro"><div class="card"><h2>Design a two-colour scarf</h2><ol><li><b>Pick a pattern</b> or turn a photo into a scarf.</li><li><b>Change it</b>: paint squares, or draw your own little repeating tile.</li><li>Press <b>Save my scarf</b> and send us your file, ready for us to knit!</li></ol><p class="hint"><b>Note:</b> pink and blue are just the working colours in the BMP file. They are not the actual colours the scarf will be knit in.</p><div class="row"><button class="primary big" id="introGo">Let’s go!</button></div></div></div>
+<div class="ov" id="ovConfirm" hidden><div class="card"><h2>Start over?</h2><p>Your current design will be cleared.</p><div class="row"><button class="primary big" id="soYes">Yes, start over</button><button class="big" id="soNo">Keep designing</button></div></div></div>
+<div class="ov" id="ovName" hidden><div class="card"><h2>Name your scarf</h2><p>Please add your name or initials so we can find your file.</p><input id="nameIn" type="text" maxlength="30" placeholder="e.g. Mariana or MP" style="width:100%;padding:10px;font-size:18px;border:1px solid var(--line);border-radius:2px;box-sizing:border-box"><div id="nameErr" class="hint" style="color:#b91c1c;min-height:18px"></div><div class="row"><button class="primary big" id="nameGo">Download my scarf</button><button class="big" id="nameNo">Cancel</button></div></div></div>
+<div class="ov" id="ovThanks" hidden><div class="card"><h2>Your scarf file is ready! 🎉</h2><p id="thanksText"></p><p class="hint"><b>Note:</b> pink and blue are just the working colours in the BMP file. They are not the actual colours the scarf will be knit in.</p><p><b>Next step:</b> upload the file you just downloaded here.</p><div class="row"><a class="big primary" id="dropLink" href="https://forms.gle/LvxNqPh6pn4hXSoe7" target="_blank" rel="noopener" style="display:inline-block;padding:10px 18px;background:var(--acc);color:#fff;text-decoration:none;font-weight:700;border-radius:2px">Upload your scarf file</a></div><br><div class="row"><button class="primary big" id="thAgain">Make another scarf</button><button class="big" id="thKeep">Keep editing</button></div></div></div>
+<div class="ov" id="ovIdle" hidden><div class="card"><h2>Still designing?</h2><p>Starting over in <b id="idleN">30</b> seconds…</p><div class="row"><button class="primary big" id="idleStay">Yes, keep my design</button></div></div></div>
+<div class="ov" id="ovProblems" hidden><div class="card"><h2>A few stitches break the rules</h2><p id="probText"></p><div class="row"><button class="primary big" id="probFix">Fix them for me</button><button class="big" id="probSave">Save anyway</button><button class="big" id="probBack">Go back</button></div></div></div>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const COL=['#6272e0','#f07aae','#0a0f40'],RGB=[[98,114,224],[240,122,174],[10,15,64]],BMPRGB=[[98,114,224],[240,122,174],[0,0,0]];let cur=1;
+let W=100,H=240,g=new Uint8Array(W*H),tool='paint',mirror=false,hist=[],cell=8,lastImg=null,fit='cover',swap=false;
+const cv=$('grid'),ctx=cv.getContext('2d');
+const msg=t=>{$('msg').textContent=t};
+function snap(){hist.push({W,H,g:g.slice()});if(hist.length>60)hist.shift()}
+function draw(){
+ const ch=Math.max(1,Math.round(cell*R()));cv.width=W*cell;cv.height=H*ch;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){ctx.fillStyle=COL[g[y*W+x]];ctx.fillRect(x*cell,y*ch,cell,ch)}
+ if(cell>=6){ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=0;x<=W;x++){ctx.moveTo(x*cell+.5,0);ctx.lineTo(x*cell+.5,H*ch)}
+  for(let y=0;y<=H;y++){ctx.moveTo(0,y*ch+.5);ctx.lineTo(W*cell,y*ch+.5)}ctx.stroke();
+  ctx.strokeStyle='rgba(31,53,255,.3)';ctx.beginPath();
+  for(let x=0;x<=W;x+=10){ctx.moveTo(x*cell+.5,0);ctx.lineTo(x*cell+.5,H*ch)}
+  for(let y=0;y<=H;y+=10){ctx.moveTo(0,y*ch+.5);ctx.lineTo(W*cell,y*ch+.5)}ctx.stroke()}
+ const p=$('prev');p.style.aspectRatio=W+'/'+(H*R());p.width=W;p.height=H;const pc=p.getContext('2d');const id=pc.createImageData(W,H);
+ const cnt=[0,0,0];for(let i=0;i<W*H;i++){cnt[g[i]]++;id.data.set(RGB[g[i]].concat(255),i*4)}
+ pc.putImageData(id,0,0);
+ $('stats').textContent=`${W} stitches × ${H} rows · blue ${cnt[0]} · pink ${cnt[1]} · no-knit ${cnt[2]}`;
+ const gg=Math.max(1,+$('G').value||10),wi=W/gg,li=H*R()/gg;$('size').textContent=`Real size ≈ ${wi.toFixed(1)} × ${li.toFixed(1)} in (${(wi*2.54).toFixed(0)} × ${(li*2.54).toFixed(0)} cm)`;
+}
+const R=()=>Math.max(.3,Math.min(1.5,+$('R').value||.75));
+$('G').onchange=()=>draw();
+$('R').onchange=()=>{draw();if(lastImg)importImg()};
+function setSize(w,h){const ng=new Uint8Array(w*h);for(let y=0;y<Math.min(h,H);y++)for(let x=0;x<Math.min(w,W);x++)ng[y*w+x]=g[y*W+x];W=w;H=h;g=ng}
+function readSize(){let w=100,h=Math.max(8,Math.min(2000,+$('H').value||240));$('W').value=w;$('H').value=h;if(w!==W||h!==H){snap();setSize(w,h);draw()}}
+$('H').onchange=readSize;
+// painting
+let painting=false,val=1;
+function pos(e){const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)*W/r.width),Math.floor((e.clientY-r.top)*H/r.height)]}
+function setPx(x,y,v){const b=+$('brush').value,o=Math.floor((b-1)/2);
+ for(let j=0;j<b;j++)for(let i=0;i<b;i++){const a=x-o+i,c=y-o+j;if(a<0||c<0||a>=W||c>=H)continue;wr(a,c,v);if(mirror)wr(W-1-a,c,v)}}
+function wr(x,y,v){g[y*W+x]=v===3?tg[(y%th)*tw+(x%tw)]:v}
+function setOne(x,y,v){if(x<0||y<0||x>=W||y>=H)return;wr(x,y,v);if(mirror)wr(W-1-x,y,v)}
+function flood(x,y,v){const t=g[y*W+x];if(t===v)return;const seen=new Uint8Array(W*H),st=[[x,y]];while(st.length){const[a,b]=st.pop();if(a<0||b<0||a>=W||b>=H||seen[b*W+a]||g[b*W+a]!==t)continue;seen[b*W+a]=1;setOne(a,b,v);st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}}
+cv.addEventListener('pointerdown',e=>{const[x,y]=pos(e);if(x<0||y<0||x>=W||y>=H)return;snap();
+ if(tool==='fill'){flood(x,y,cur);draw();return}
+ val=e.button===2?0:cur;painting=true;cv.setPointerCapture(e.pointerId);setPx(x,y,val);draw()});
+cv.addEventListener('pointermove',e=>{if(!painting)return;const[x,y]=pos(e);setPx(x,y,val);draw()});
+cv.addEventListener('pointerup',()=>{painting=false;draw()});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+function tool_(t){tool=t;[['paint','tPaint'],['fill','tFill']].forEach(([n,i])=>$(i).classList.toggle('on',n===t))}
+$('tPaint').onclick=()=>tool_('paint');const names=['Blue','Pink','No knit (black)','Tile pattern'];
+names.forEach((n,i)=>{const b=document.createElement('button');b.innerHTML=(i<3?'<span class="sw" style="background:'+COL[i]+'"></span>':'▦ ')+n;b.onclick=()=>{cur=i;[...$('sws').children].forEach((c,j)=>c.classList.toggle('on',j===i))};if(i===cur)b.className='on';$('sws').appendChild(b)});
+$('tFill').onclick=()=>tool_('fill');
+$('mir').onclick=()=>{mirror=!mirror;$('mir').classList.toggle('on',mirror);$('mir').textContent='Mirror drawing: '+(mirror?'on':'off')};
+$('undo').onclick=()=>{const h=hist.pop();if(!h)return;W=h.W;H=h.H;g=h.g;$('W').value=W;$('H').value=H;draw()};
+$('clear').onclick=()=>{snap();g.fill(0);draw()};
+$('flip').onclick=()=>{snap();for(let i=0;i<g.length;i++)if(g[i]<2)g[i]^=1;draw()};
+$('zoom').oninput=e=>{cell=+e.target.value;draw()};
+// tile designer
+let tw=8,th=8,tg=new Uint8Array(64);const tc=$('tile'),tx=tc.getContext('2d'),TC=22;
+function tdraw(){tc.width=tw*TC;tc.height=th*TC;for(let y=0;y<th;y++)for(let x=0;x<tw;x++){tx.fillStyle=COL[tg[y*tw+x]];tx.fillRect(x*TC,y*TC,TC,TC)}
+ tx.strokeStyle='rgba(0,0,0,.2)';tx.beginPath();for(let x=0;x<=tw;x++){tx.moveTo(x*TC+.5,0);tx.lineTo(x*TC+.5,th*TC)}for(let y=0;y<=th;y++){tx.moveTo(0,y*TC+.5);tx.lineTo(tw*TC,y*TC+.5)}tx.stroke()}
+function tsize(){const nw=Math.max(1,Math.min(40,+$('tw').value||8)),nh=Math.max(1,Math.min(40,+$('th2').value||8));$('tw').value=nw;$('th2').value=nh;
+ const n=new Uint8Array(nw*nh);for(let y=0;y<Math.min(nh,th);y++)for(let x=0;x<Math.min(nw,tw);x++)n[y*nw+x]=tg[y*tw+x];tw=nw;th=nh;tg=n;tdraw()}
+$('tw').onchange=$('th2').onchange=tsize;
+let tp=false,tv=1;
+function tpos(e){const r=tc.getBoundingClientRect();return[Math.floor((e.clientX-r.left)*tw/r.width),Math.floor((e.clientY-r.top)*th/r.height)]}
+function tset(e){const[x,y]=tpos(e);if(x<0||y<0||x>=tw||y>=th)return;tg[y*tw+x]=tv;tdraw()}
+tc.addEventListener('pointerdown',e=>{tv=e.button===2?0:(cur===3?1:cur);tp=true;tc.setPointerCapture(e.pointerId);tset(e)});
+tc.addEventListener('pointermove',e=>{if(tp)tset(e)});tc.addEventListener('pointerup',()=>tp=false);tc.addEventListener('contextmenu',e=>e.preventDefault());
+$('tclear').onclick=()=>{tg.fill(0);tdraw()};
+$('tapply').onclick=()=>{snap();const st=$('tstyle').value;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=x,b=y;
+  if(st==='brick')a=x+((Math.floor(y/th)%2)?Math.floor(tw/2):0);
+  if(st==='drop')b=y+((Math.floor(x/tw)%2)?Math.floor(th/2):0);
+  g[y*W+x]=tg[(b%th)*tw+(a%tw)]}
+ draw();msg('Tile repeated across the scarf.')};
+tdraw();
+// presets: tile function (x,y)->0/1 repeated over scarf
+const P=(name,tw,th,f)=>({name,tw,th,f});
+const heart=['01100110','11111111','11111111','01111110','00111100','00011000'];
+const star=['0001000','0001000','1111111','0111110','0011100','0110110','1100011'];
+const flake=['0001000','1010101','0111110','1111111','0111110','1010101','0001000'];
+const bitmap=(m,pad)=>{const h=m.length,w=m[0].length;return P('',w+pad,h+pad,(x,y)=>{const a=x-(pad>>1),b=y-(pad>>1);return a>=0&&b>=0&&a<w&&b<h&&m[b][a]==='1'?1:0})};
+const presets=[
+ ['Stripes',P('',1,8,(x,y)=>y%8<4?1:0)],
+ ['Pin stripes',P('',4,1,(x,y)=>x%4===0?1:0)],
+ ['Checkers',P('',6,6,(x,y)=>((x/3|0)+(y/3|0))%2)],
+ ['Zigzag',P('',12,6,(x,y)=>{const t=x%12;const z=t<6?t:11-t;return (z+y)%6<2?1:0})],
+ ['Diamonds',P('',10,10,(x,y)=>Math.abs(x%10-4.5)+Math.abs(y%10-4.5)<=4.5&&Math.abs(x%10-4.5)+Math.abs(y%10-4.5)>=3?1:0)],
+ ['Dots',P('',6,6,(x,y)=>(x%6<2&&y%6<2)?1:0)],
+ ['Waves',P('',16,8,(x,y)=>Math.round(3+2.5*Math.sin(x/16*2*Math.PI))===y%8?1:0)],
+ ['Hearts',bitmap(heart,4)],['Stars',bitmap(star,4)],['Snowflakes',bitmap(flake,5)],
+ ['Diagonal',P('',8,8,(x,y)=>(x+y)%8<3?1:0)],
+ ['Plaid',P('',12,12,(x,y)=>(x%12<2||y%12<2)?1:0)],
+ ['Bricks',P('',8,6,(x,y)=>{const r=y%6;if(r%3===0)return 1;return (x+(r<3?0:4))%8===0?1:0})]
+];
+function applyPreset(p,border){snap();for(let y=0;y<H;y++)for(let x=0;x<W;x++)g[y*W+x]=p.f(x%p.tw,y%p.th)?1:0;draw();msg('Preset applied — now tweak it by hand if you like.')}
+presets.forEach(([n,p])=>{const b=document.createElement('button');const c=document.createElement('canvas');c.width=32;c.height=20;
+ const k=c.getContext('2d');k.fillStyle='#6272e0';k.fillRect(0,0,32,20);k.fillStyle='#f07aae';
+ for(let y=0;y<20;y++)for(let x=0;x<32;x++)if(p.f(x%p.tw,y%p.th))k.fillRect(x,y,1,1);
+ b.appendChild(c);b.appendChild(document.createTextNode(n));b.onclick=()=>applyPreset(p);$('presets').appendChild(b)});
+// image import
+function importImg(){if(!lastImg)return;snap();
+ const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');k.fillStyle='#fff';k.fillRect(0,0,W,H);
+ const iw=lastImg.width,ih=lastImg.height;const rr=R(),Hp=H*rr;const s=fit==='cover'?Math.max(W/iw,Hp/ih):Math.min(W/iw,Hp/ih);
+ const dw=iw*s,dh=ih*s/rr;k.imageSmoothingQuality='high';k.drawImage(lastImg,(W-dw)/2,(H-dh)/2,dw,dh);
+ const d=k.getImageData(0,0,W,H).data,t=255*(+$('th').value/100);
+ for(let i=0;i<W*H;i++){const a=d[i*4+3]/255;const l=(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2])*a+255*(1-a);let v=l<t?1:0;g[i]=swap?v^1:v}
+ draw();msg('Picture converted. Adjust the cut-off slider or edit by hand.')}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{lastImg=im;importImg()};im.onerror=()=>msg('Could not read that image.');im.src=URL.createObjectURL(f)};
+$('th').oninput=e=>{$('thv').textContent=e.target.value;importImg()};
+$('fitCover').onclick=()=>{fit='cover';importImg()};$('fitContain').onclick=()=>{fit='contain';importImg()};
+$('inv').onclick=()=>{swap=!swap;if(lastImg)importImg();else $('flip').click()};
+$('tabD').onclick=()=>{$('viewD').hidden=false;$('viewP').hidden=true;$('tabD').classList.add('on');$('tabP').classList.remove('on')};
+$('tabP').onclick=()=>{$('viewD').hidden=true;$('viewP').hidden=false;$('tabP').classList.add('on');$('tabD').classList.remove('on');draw()};
+// export
+function bmp(){ // 24-bit RGB, bottom-up. black=no knit, blue, pink (exact RGB of the on-screen colours)
+ const rb=(W*3+3)&~3,sz=rb*H,off=54,buf=new ArrayBuffer(off+sz),v=new DataView(buf);
+ v.setUint8(0,66);v.setUint8(1,77);v.setUint32(2,off+sz,true);v.setUint32(10,off,true);
+ v.setUint32(14,40,true);v.setInt32(18,W,true);v.setInt32(22,H,true);v.setUint16(26,1,true);v.setUint16(28,24,true);
+ v.setUint32(34,sz,true);v.setUint32(38,2835,true);v.setUint32(42,2835,true);
+ const u=new Uint8Array(buf);
+ for(let y=0;y<H;y++){const row=off+(H-1-y)*rb;for(let x=0;x<W;x++){const c=BMPRGB[g[y*W+x]];u[row+x*3]=c[2];u[row+x*3+1]=c[1];u[row+x*3+2]=c[0]}}
+ return u}
+function crc32(u){let c,crc=-1;for(let i=0;i<u.length;i++){c=(crc^u[i])&255;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1;crc=(crc>>>8)^c}return(crc^-1)>>>0}
+function zip(name,u){const n=new TextEncoder().encode(name),c=crc32(u),L=30+n.length,out=new Uint8Array(L+u.length+46+n.length+22),v=new DataView(out.buffer);
+ v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint32(14,c,true);v.setUint32(18,u.length,true);v.setUint32(22,u.length,true);v.setUint16(26,n.length,true);out.set(n,30);out.set(u,L);
+ let o=L+u.length;v.setUint32(o,0x02014b50,true);v.setUint16(o+4,20,true);v.setUint16(o+6,20,true);v.setUint32(o+16,c,true);v.setUint32(o+20,u.length,true);v.setUint32(o+24,u.length,true);v.setUint16(o+28,n.length,true);out.set(n,o+46);
+ const e=o+46+n.length;v.setUint32(e,0x06054b50,true);v.setUint16(e+8,1,true);v.setUint16(e+10,1,true);v.setUint32(e+12,46+n.length,true);v.setUint32(e+16,o,true);return out}
+let dl=null;try{window.claude&&claude.use('downloads').then(d=>dl=d).catch(()=>{})}catch(e){}
+async function save(name,bytes,mime){
+ if(dl){try{await dl.save({filename:name,data:bytes});msg('Saved '+name);return}catch(e){if(e&&e.code==='declined'){msg('Cancelled.');return}
+   if(e&&e.code==='rejected_extension'){const z=name.replace(/\.\w+$/,'.zip');try{await dl.save({filename:z,data:zip(name,bytes)});msg('Saved '+z+' (BMP inside — unzip it).');return}catch(e2){msg('Save failed.');return}}msg('Save failed.');return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg('Downloaded '+name)}
+const stamp=()=>`scarf_${W}x${H}`;
+$('dlBmp').onclick=()=>save(stamp()+'.bmp',bmp(),'image/bmp');
+$('dlPng').onclick=()=>$('prev').toBlob(async b=>save(stamp()+'.png',new Uint8Array(await b.arrayBuffer()),'image/png'));
+applyPreset(presets[3][1]);msg('');
+
+// side columns stay plain base colour (blue) in both modes
+const SIDE=2;
+{const _s=draw;draw=function(){for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(x<SIDE||x>=W-SIDE)g[y*W+x]=0;_s();ctx.fillStyle='rgba(10,15,64,.14)';const chh=cell*R();ctx.fillRect(0,0,SIDE*cell,H*chh);ctx.fillRect((W-SIDE)*cell,0,SIDE*cell,H*chh)}}
+
+// ===== event UI: overview map, fit, intro, start over, save, idle reset =====
+const MODE='jacquard',DEFH=240;
+const DROPBOX_URL='https://forms.gle/LvxNqPh6pn4hXSoe7';  // upload form
+const SCARF_SAVE_URL=''; // set to the Google Apps Script web-app address to also store each saved design in Drive
+const mini=$('mini'),mx=mini.getContext('2d');
+function updateMini(){const p=$('prev'),sc=$('scroller'),maxW=Math.min(700,($('stage').clientWidth||700)-10),maxH=120,s=Math.min(maxW/W,maxH/H);
+ mini.width=Math.max(20,Math.round(W*s));mini.height=Math.max(20,Math.round(H*s));mx.imageSmoothingEnabled=false;mx.drawImage(p,0,0,mini.width,mini.height);
+ const cw=cv.width,chh=cv.height;mx.strokeStyle='#e11d48';mx.lineWidth=2;
+ mx.strokeRect(sc.scrollLeft/cw*mini.width+1,sc.scrollTop/chh*mini.height+1,Math.max(4,Math.min(1,sc.clientWidth/cw)*mini.width-2),Math.max(4,Math.min(1,sc.clientHeight/chh)*mini.height-2))}
+{const _d=draw;draw=function(){_d();updateMini()}}
+$('scroller').addEventListener('scroll',updateMini);
+let mdrag=false;function mjump(e){const r=mini.getBoundingClientRect(),sc=$('scroller');sc.scrollLeft=(e.clientX-r.left)/r.width*cv.width-sc.clientWidth/2;sc.scrollTop=(e.clientY-r.top)/r.height*cv.height-sc.clientHeight/2}
+mini.addEventListener('pointerdown',e=>{mdrag=true;mini.setPointerCapture(e.pointerId);mjump(e)});mini.addEventListener('pointermove',e=>{if(mdrag)mjump(e)});mini.addEventListener('pointerup',()=>mdrag=false);
+$('fit').onclick=()=>{const c=Math.max(1,Math.min(20,Math.floor(($('scroller').clientWidth-24)/W)));$('zoom').value=c;$('zoom').dispatchEvent(new Event('input'))};
+// tooltips
+const TIPS=["Blue: the main colour", "Pink: the second colour", "No knit: leaves the stitch out (shown dark)", "Paints with your little repeating tile"];[...$('sws').children].forEach((b,i)=>b.title=TIPS[i]||'');
+$('tPaint').title='Paint stitches by clicking or dragging';$('tFill').title='Fill a whole connected area';$('undo').title='Undo the last change';
+// overlays
+const show=(id,on)=>{$(id).hidden=!on};
+function openIntro(){show('ovIntro',true)}
+$('introGo').onclick=()=>show('ovIntro',false);$('helpb').onclick=openIntro;
+function resetAll(showIntro){hist.length=0;W=100;H=DEFH;g=new Uint8Array(W*H);$('H').value=H;tg.fill(0);tdraw();lastImg=null;$('file').value='';swap=false;mirror=false;$('mir').classList.remove('on');$('mir').textContent='Mirror drawing: off';
+ if(window.__extraReset)window.__extraReset();applyPreset(presets[3][1]);hist.length=0;$('tabD').click();msg('');if(showIntro)openIntro()}
+$('startover').onclick=()=>show('ovConfirm',true);$('soNo').onclick=()=>show('ovConfirm',false);$('soYes').onclick=()=>{show('ovConfirm',false);resetAll(false)};
+// saving
+function b64(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function sendToDrive(files){if(!SCARF_SAVE_URL)return;try{await fetch(SCARF_SAVE_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({mode:MODE,files:files.map(f=>({name:f.name,data:b64(f.bytes)}))})})}catch(e){}}
+let curName='';
+function askName(){$('nameErr').textContent='';show('ovName',true);setTimeout(()=>$('nameIn').focus(),50)}
+$('nameNo').onclick=()=>show('ovName',false);
+$('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('nameGo').click()});
+$('nameGo').onclick=async()=>{const n=$('nameIn').value.trim().replace(/[^A-Za-z0-9À-ɏ _-]/g,'').trim().replace(/\s+/g,'_');if(!n){$('nameErr').textContent='Please type your name or initials.';return}
+ show('ovName',false);const f=machineFile(),fn=n+'_'+f.name;msg('');await save(fn,f.bytes,'image/bmp');const t=$('msg').textContent;if(/^(Cancelled|Save failed)/.test(t))return;
+ sendToDrive([{name:fn,bytes:f.bytes}]);$('thanksText').textContent='Saved as '+fn+'.';$('dropLink').style.display=DROPBOX_URL?'inline-block':'none';show('ovThanks',true)};
+const doSave=askName;
+$('savemain').onclick=()=>{if(window.__viol){$('probText').textContent=window.__viol+' stitch group(s) break the knitting rules. Shall I fix them for you before saving?';show('ovProblems',true);return}doSave()};
+$('probBack').onclick=()=>show('ovProblems',false);$('probFix').onclick=()=>{show('ovProblems',false);$('fixnow')&&$('fixnow').click();doSave()};$('probSave').onclick=()=>{show('ovProblems',false);doSave()};
+$('thAgain').onclick=()=>{show('ovThanks',false);resetAll(true)};$('thKeep').onclick=()=>show('ovThanks',false);
+// idle reset (event mode): add #kiosk to the page address
+if(location.hash==='#kiosk'){let it=null,ct=null,left=30;const IDLE=5*60*1000;
+ const arm=()=>{clearTimeout(it);if(!$('ovIdle').hidden)return;it=setTimeout(()=>{left=30;$('idleN').textContent=left;show('ovIdle',true);ct=setInterval(()=>{left--;$('idleN').textContent=left;if(left<=0){clearInterval(ct);show('ovIdle',false);resetAll(true);arm()}},1000)},IDLE)};
+ ['pointerdown','keydown','touchstart'].forEach(ev=>window.addEventListener(ev,arm,{passive:true}));
+ $('idleStay').onclick=()=>{clearInterval(ct);show('ovIdle',false);arm()};arm()}
+$('zoom').value=cell;updateMini();
+
+draw();
+window.__machineFile=null;function machineFile(){return{name:stamp()+'.bmp',bytes:bmp()}}
+
+})();
+</script></body></html>
