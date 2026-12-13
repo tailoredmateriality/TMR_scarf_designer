@@ -143,7 +143,8 @@ let painting=false,val=1;
 function pos(e){const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)*W/r.width),Math.floor((e.clientY-r.top)*H/r.height)]}
 function setPx(x,y,v){const b=+$('brush').value,o=Math.floor((b-1)/2);
  for(let j=0;j<b;j++)for(let i=0;i<b;i++){const a=x-o+i,c=y-o+j;if(a<0||c<0||a>=W||c>=H)continue;wr(a,c,v);if(mirror)wr(W-1-a,c,v)}}
-function wr(x,y,v){g[y*W+x]=v===3?tg[(y%th)*tw+(x%tw)]:v}
+function TX(x,t){return(((x-2)%t)+t)%t} // tile starts at first plain column (after 2 side columns)
+function wr(x,y,v){g[y*W+x]=v===3?tg[(y%th)*tw+TX(x,tw)]:v}
 function setOne(x,y,v){if(x<0||y<0||x>=W||y>=H)return;wr(x,y,v);if(mirror)wr(W-1-x,y,v)}
 function flood(x,y,v){const t=g[y*W+x];if(t===v)return;const seen=new Uint8Array(W*H),st=[[x,y]];while(st.length){const[a,b]=st.pop();if(a<0||b<0||a>=W||b>=H||seen[b*W+a]||g[b*W+a]!==t)continue;seen[b*W+a]=1;setOne(a,b,v);st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}}
 cv.addEventListener('pointerdown',e=>{const[x,y]=pos(e);if(x<0||y<0||x>=W||y>=H)return;snap();
@@ -175,10 +176,10 @@ tc.addEventListener('pointerdown',e=>{tv=e.button===2?0:(cur===3?1:cur);tp=true;
 tc.addEventListener('pointermove',e=>{if(tp)tset(e)});tc.addEventListener('pointerup',()=>tp=false);tc.addEventListener('contextmenu',e=>e.preventDefault());
 $('tclear').onclick=()=>{tg.fill(0);tdraw()};
 $('tapply').onclick=()=>{snap();const st=$('tstyle').value;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=x,b=y;
-  if(st==='brick')a=x+((Math.floor(y/th)%2)?Math.floor(tw/2):0);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=x-2,b=y;
+  if(st==='brick')a=x-2+((Math.floor(y/th)%2)?Math.floor(tw/2):0);
   if(st==='drop')b=y+((Math.floor(x/tw)%2)?Math.floor(th/2):0);
-  g[y*W+x]=tg[(b%th)*tw+(a%tw)]}
+  g[y*W+x]=tg[(b%th)*tw+(((a%tw)+tw)%tw)]}
  draw();msg('Tile repeated across the scarf.')};
 tdraw();
 // presets: tile function (x,y)->0/1 repeated over scarf
@@ -192,15 +193,15 @@ const presets=[
  ['Pin stripes',P('',4,1,(x,y)=>x%4===0?1:0)],
  ['Checkers',P('',6,6,(x,y)=>((x/3|0)+(y/3|0))%2)],
  ['Zigzag',P('',12,6,(x,y)=>{const t=x%12;const z=t<6?t:11-t;return (z+y)%6<2?1:0})],
- ['Diamonds',P('',10,10,(x,y)=>Math.abs(x%10-4.5)+Math.abs(y%10-4.5)<=4.5&&Math.abs(x%10-4.5)+Math.abs(y%10-4.5)>=3?1:0)],
+ ['Diamonds',P('',12,12,(x,y)=>{const d=Math.abs(x%12-5.5)+Math.abs(y%12-5.5);return d<=5.5&&d>=3?1:0})],
  ['Dots',P('',6,6,(x,y)=>(x%6<2&&y%6<2)?1:0)],
  ['Waves',P('',16,8,(x,y)=>Math.round(3+2.5*Math.sin(x/16*2*Math.PI))===y%8?1:0)],
- ['Hearts',bitmap(heart,4)],['Stars',bitmap(star,4)],['Snowflakes',bitmap(flake,5)],
+ ['Hearts',bitmap(heart,4)],['Stars',bitmap(star,5)],['Snowflakes',bitmap(flake,5)],
  ['Diagonal',P('',8,8,(x,y)=>(x+y)%8<3?1:0)],
  ['Plaid',P('',12,12,(x,y)=>(x%12<2||y%12<2)?1:0)],
  ['Bricks',P('',8,6,(x,y)=>{const r=y%6;if(r%3===0)return 1;return (x+(r<3?0:4))%8===0?1:0})]
 ];
-function applyPreset(p,border){snap();for(let y=0;y<H;y++)for(let x=0;x<W;x++)g[y*W+x]=p.f(x%p.tw,y%p.th)?1:0;draw();msg('Preset applied — now tweak it by hand if you like.')}
+function applyPreset(p,border){snap();for(let y=0;y<H;y++)for(let x=0;x<W;x++)g[y*W+x]=p.f(TX(x,p.tw),y%p.th)?1:0;draw();msg('Preset applied — now tweak it by hand if you like.')}
 presets.forEach(([n,p])=>{const b=document.createElement('button');const c=document.createElement('canvas');c.width=32;c.height=20;
  const k=c.getContext('2d');k.fillStyle='#6272e0';k.fillRect(0,0,32,20);k.fillStyle='#f07aae';
  for(let y=0;y<20;y++)for(let x=0;x<32;x++)if(p.f(x%p.tw,y%p.th))k.fillRect(x,y,1,1);
